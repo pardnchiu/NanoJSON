@@ -8,7 +8,7 @@
 
 - ES2022（クラスのプライベートフィールド `#field`）をサポートするブラウザ（Chrome 90+、Firefox 90+、Safari 15+、Edge 90+ など）
 - ブラウザ専用：`window`、`document`、`FileReader`、`fetch`、`confirm()` に依存し、Node.js と SSR はサポートしません
-- Node.js 18+（ソースからビルドする場合のみ）
+- Node.js 14+（ソースからビルドする場合のみ）
 
 ## インストール
 
@@ -21,7 +21,7 @@ npm install @pardnchiu/nanojson
 ### CDN（UMD）
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/dist/NanoJSON.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/dist/NanoJSON.js" defer></script>
 ```
 
 読み込み後はグローバルの `window.JSONEditor` からアクセスします。
@@ -29,14 +29,14 @@ npm install @pardnchiu/nanojson
 ### ES Module
 
 ```javascript
-import { JSONEditor } from "https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/dist/NanoJSON.esm.js";
+import { JSONEditor } from "https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/dist/NanoJSON.esm.js";
 ```
 
 ### ソースからビルド
 
 ```bash
 git clone https://github.com/pardnchiu/NanoJSON.git
-cd nanojson
+cd NanoJSON
 npm install
 npm run build:once
 ```
@@ -50,11 +50,11 @@ npm run build:once
 ```html
 <div id="editor" style="position: relative; height: 480px"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/dist/NanoJSON.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/dist/NanoJSON.js"></script>
 <script>
   const editor = new JSONEditor({
     id: "editor",
-    json: { name: "NanoJSON", version: "1.2.1" },
+    json: { name: "NanoJSON", version: "1.2.3" },
   });
 </script>
 ```
@@ -105,12 +105,12 @@ async function mountFromURL(url) {
   }
 }
 
-mountFromURL("https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/package.json");
+mountFromURL("https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/package.json");
 ```
 
 ### 応用：フックで検証と同期を行う
 
-`before*` フックでキャンセルするには `false` を**同期的に**返す必要があります。Promise を返した場合（`async` 関数など）は、常に処理が続行されます。
+`before*` フックでキャンセルするには `false` を**同期的に**返す必要があります。Promise を返した場合（`async` 関数など）は、常に処理が続行されます。`beforeUpdate` から `false` を返しても `updated` がスキップされるだけで、編集内容はすでにノードに書き込まれており、元に戻りません。
 
 ```javascript
 const STORAGE_KEY = "nanojson-draft";
@@ -158,9 +158,6 @@ const editor = new JSONEditor({
     rendered: async () => {
       await editor.import({ mode: "edit", tags: ["json"] });
 
-      // import() で再レンダリングされた値フィールドには disabled が付かないため、読み取り専用を再適用する
-      editor.disable();
-
       document.querySelector("#unlock").onclick = () => editor.enable();
       document.querySelector("#save").onclick = () => editor.export();
     },
@@ -173,8 +170,7 @@ const editor = new JSONEditor({
 | ケース | 実際の動作 | 推奨 |
 |---|---|---|
 | ルートレベルの配列（例：`[1, 2]`） | `editor.json` は `"{}"` を返し、`export()` は要素が 1 つの場合のみ `{"0": ...}` を書き出す | 先にオブジェクトでラップする（例：`{ items: [...] }`） |
-| オブジェクトの値が `null`（例：`{"a": null}`） | 初回レンダリングで `ReferenceError: _null is not defined` が発生し、`rendered` は発火しない | 渡す前に空文字列に変換するか、そのフィールドを削除する |
-| 配列の要素が `null`（例：`[null]`） | `"null"` を含む string ノードになる | 同上 |
+| 配列の要素が `null`（例：`[null]`） | 空の object ノードになり、キーの下にある場合その要素は `{}` として書き戻される | 渡す前に空文字列に変換するか、その要素を削除する |
 | `when.beforeDestroy` / `when.destroyed` | 現在これらを発火させる公開 API はない | これらのフックに依存しない |
 | グローバルな副作用 | ライブラリは DOM ビルダーとして `String.prototype` に `_` メソッドを定義する | ページ上の他のコードが同じプロパティを使わないようにする |
 
@@ -263,7 +259,7 @@ const editor = new JSONEditor({
 |---|---|---|
 | `beforeRender` | 初回レンダリングの前 | 可 |
 | `rendered` | 初回レンダリングの後 | 不可 |
-| `beforeUpdate` | 300ms のデバウンス後、更新の前 | 可 |
+| `beforeUpdate` | 300ms のデバウンス後、`updated` の前 | 可（`updated` をスキップ、編集済みの値は保持） |
 | `updated` | 更新の後 | 不可 |
 | `beforeDestroy` | 破棄の前（現在は発火しない） | 可 |
 | `destroyed` | 破棄の後（現在は発火しない） | 不可 |
@@ -275,9 +271,10 @@ const editor = new JSONEditor({
 | インポートされた値 | 推定される型 |
 |---|---|
 | 配列 | `array` |
-| オブジェクト | `object` |
+| オブジェクト、または配列要素の `null` | `object` |
 | `boolean` | `boolean` |
 | `number` | `number` |
+| オブジェクトの値の `null` | `null`。編集するまで `null` として書き戻され、ドロップダウンには `string` と表示される |
 | それ以外 | `string` |
 
 | 切り替え先 | 既存の値への影響 |

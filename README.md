@@ -34,7 +34,7 @@
 
 - **Zero-dependency tree editing** — A visual JSON tree editor built on pure JavaScript and native DOM APIs that embeds into any page without a frontend framework.
 - **Per-node type switching** — Each node switches live between string / number / boolean / object / array, rebuilding only its own subtree instead of the whole tree.
-- **Cancelable lifecycle hooks** — Returning `false` from a `before*` hook blocks the render or update, and continuous input collapses into a single update through a 300ms debounce.
+- **Cancelable lifecycle hooks** — Returning `false` from `beforeRender` blocks the initial render, and from `beforeUpdate` skips `updated` while keeping the edited value; continuous input collapses into a single update through a 300ms debounce.
 - **Three data sources, built-in file actions** — Initial data comes from a JavaScript object, a File object, or a URL, with built-in Open, Download, and Reset buttons.
 - **Runtime read-only toggle** — `enable()` / `disable()` switch read-only mode at any time, and nodes still expand and collapse while read-only.
 

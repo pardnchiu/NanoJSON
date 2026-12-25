@@ -6,7 +6,7 @@
 
 - A browser with ES2022 support (class private fields `#field`), such as Chrome 90+, Firefox 90+, Safari 15+, Edge 90+
 - Browser only: depends on `window`, `document`, `FileReader`, `fetch`, and `confirm()`; Node.js and SSR are not supported
-- Node.js 18+ (only for building from source)
+- Node.js 14+ (only for building from source)
 
 ## Installation
 
@@ -19,7 +19,7 @@ npm install @pardnchiu/nanojson
 ### CDN (UMD)
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/dist/NanoJSON.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/dist/NanoJSON.js" defer></script>
 ```
 
 Access it through the global `window.JSONEditor` after loading.
@@ -27,14 +27,14 @@ Access it through the global `window.JSONEditor` after loading.
 ### ES Module
 
 ```javascript
-import { JSONEditor } from "https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/dist/NanoJSON.esm.js";
+import { JSONEditor } from "https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/dist/NanoJSON.esm.js";
 ```
 
 ### Build from Source
 
 ```bash
 git clone https://github.com/pardnchiu/NanoJSON.git
-cd nanojson
+cd NanoJSON
 npm install
 npm run build:once
 ```
@@ -48,11 +48,11 @@ This produces `dist/NanoJSON.js` (UMD), `dist/NanoJSON.esm.js` (ESM), and `dist/
 ```html
 <div id="editor" style="position: relative; height: 480px"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/dist/NanoJSON.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/dist/NanoJSON.js"></script>
 <script>
   const editor = new JSONEditor({
     id: "editor",
-    json: { name: "NanoJSON", version: "1.2.1" },
+    json: { name: "NanoJSON", version: "1.2.3" },
   });
 </script>
 ```
@@ -103,12 +103,12 @@ async function mountFromURL(url) {
   }
 }
 
-mountFromURL("https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/package.json");
+mountFromURL("https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/package.json");
 ```
 
 ### Advanced: Validate and Sync with Hooks
 
-A `before*` hook must return `false` **synchronously** to cancel; a returned Promise (such as from an `async` function) always lets the action through.
+A `before*` hook must return `false` **synchronously** to cancel; a returned Promise (such as from an `async` function) always lets the action through. Returning `false` from `beforeUpdate` only skips `updated`; the edit is already written to the node and is not rolled back.
 
 ```javascript
 const STORAGE_KEY = "nanojson-draft";
@@ -156,9 +156,6 @@ const editor = new JSONEditor({
     rendered: async () => {
       await editor.import({ mode: "edit", tags: ["json"] });
 
-      // Value fields re-rendered by import() lack disabled, so reapply read-only
-      editor.disable();
-
       document.querySelector("#unlock").onclick = () => editor.enable();
       document.querySelector("#save").onclick = () => editor.export();
     },
@@ -171,8 +168,7 @@ const editor = new JSONEditor({
 | Case | Actual Behavior | Recommendation |
 |---|---|---|
 | Root-level array (e.g. `[1, 2]`) | `editor.json` returns `"{}"`; `export()` writes `{"0": ...}` only for a single element | Wrap it in an object first, e.g. `{ items: [...] }` |
-| Object value of `null` (e.g. `{"a": null}`) | The initial render throws `ReferenceError: _null is not defined` and `rendered` never fires | Convert to an empty string or drop the field before passing it in |
-| Array item of `null` (e.g. `[null]`) | Becomes a string node containing `"null"` | Same as above |
+| Array item of `null` (e.g. `[null]`) | Becomes an empty object node; under a key, the item is written back as `{}` | Convert to an empty string or drop the item before passing it in |
 | `when.beforeDestroy` / `when.destroyed` | No public API currently triggers them | Do not rely on these hooks |
 | Global side effect | The library defines a `_` method on `String.prototype` as its DOM builder | Avoid other code on the page using the same property |
 
@@ -261,7 +257,7 @@ Children added manually inside a node (the add-child button, or the child auto-a
 |---|---|---|
 | `beforeRender` | Before the initial render | Yes |
 | `rendered` | After the initial render | No |
-| `beforeUpdate` | After the 300ms debounce, before an update | Yes |
+| `beforeUpdate` | After the 300ms debounce, before `updated` | Yes (skips `updated`; the edited value is kept) |
 | `updated` | After an update | No |
 | `beforeDestroy` | Before destroy (currently never fired) | Yes |
 | `destroyed` | After destroy (currently never fired) | No |
@@ -273,9 +269,10 @@ Operations that fire the update hooks: editing a key or value, switching a type,
 | Imported Value | Derived Type |
 |---|---|
 | Array | `array` |
-| Object | `object` |
+| Object, or `null` as an array item | `object` |
 | `boolean` | `boolean` |
 | `number` | `number` |
+| `null` as an object value | `null`; written back as `null` until edited, shown as `string` in the dropdown |
 | Anything else | `string` |
 
 | Switch To | Effect on the Existing Value |

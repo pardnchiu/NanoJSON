@@ -6,7 +6,7 @@
 
 - 支援 ES2022 的瀏覽器（使用 class private field `#field`），如 Chrome 90+、Firefox 90+、Safari 15+、Edge 90+
 - 僅限瀏覽器環境：依賴 `window`、`document`、`FileReader`、`fetch`、`confirm()`，不支援 Node.js 或 SSR 執行
-- Node.js 18+（僅在從原始碼建置時需要）
+- Node.js 14+（僅在從原始碼建置時需要）
 
 ## 安裝
 
@@ -19,7 +19,7 @@ npm install @pardnchiu/nanojson
 ### CDN（UMD）
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/dist/NanoJSON.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/dist/NanoJSON.js" defer></script>
 ```
 
 載入後以全域 `window.JSONEditor` 取用。
@@ -27,14 +27,14 @@ npm install @pardnchiu/nanojson
 ### ES Module
 
 ```javascript
-import { JSONEditor } from "https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/dist/NanoJSON.esm.js";
+import { JSONEditor } from "https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/dist/NanoJSON.esm.js";
 ```
 
 ### 從原始碼建置
 
 ```bash
 git clone https://github.com/pardnchiu/NanoJSON.git
-cd nanojson
+cd NanoJSON
 npm install
 npm run build:once
 ```
@@ -48,11 +48,11 @@ npm run build:once
 ```html
 <div id="editor" style="position: relative; height: 480px"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/dist/NanoJSON.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/dist/NanoJSON.js"></script>
 <script>
   const editor = new JSONEditor({
     id: "editor",
-    json: { name: "NanoJSON", version: "1.2.1" },
+    json: { name: "NanoJSON", version: "1.2.3" },
   });
 </script>
 ```
@@ -103,12 +103,12 @@ async function mountFromURL(url) {
   }
 }
 
-mountFromURL("https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.1/package.json");
+mountFromURL("https://cdn.jsdelivr.net/npm/@pardnchiu/nanojson@1.2.3/package.json");
 ```
 
 ### 進階：以鉤子驗證並同步資料
 
-`before*` 鉤子必須**同步**回傳 `false` 才能取消；回傳 Promise（例如 `async` 函式）一律視為放行。
+`before*` 鉤子必須**同步**回傳 `false` 才能取消；回傳 Promise（例如 `async` 函式）一律視為放行。`beforeUpdate` 回傳 `false` 只會略過 `updated`，這次編輯已寫入節點，不會還原。
 
 ```javascript
 const STORAGE_KEY = "nanojson-draft";
@@ -156,9 +156,6 @@ const editor = new JSONEditor({
     rendered: async () => {
       await editor.import({ mode: "edit", tags: ["json"] });
 
-      // import() 重新渲染後的值欄位不帶 disabled，需重新套用唯讀
-      editor.disable();
-
       document.querySelector("#unlock").onclick = () => editor.enable();
       document.querySelector("#save").onclick = () => editor.export();
     },
@@ -171,8 +168,7 @@ const editor = new JSONEditor({
 | 情境 | 實際行為 | 建議處理 |
 |---|---|---|
 | 根層為陣列（如 `[1, 2]`） | `editor.json` 輸出 `"{}"`；`export()` 僅在單一元素時輸出 `{"0": ...}` | 包成物件後傳入，例如 `{ items: [...] }` |
-| 物件值為 `null`（如 `{"a": null}`） | 初次渲染拋出 `ReferenceError: _null is not defined`，`rendered` 不觸發 | 傳入前轉成空字串或移除該欄位 |
-| 陣列元素為 `null`（如 `[null]`） | 轉為內容為 `"null"` 的字串節點 | 同上 |
+| 陣列元素為 `null`（如 `[null]`） | 轉為空的物件節點；位於某個鍵之下時，該項目寫回為 `{}` | 傳入前轉成空字串或移除該項目 |
 | `when.beforeDestroy`／`when.destroyed` | 目前沒有任何公開 API 會觸發 | 不依賴這兩個鉤子 |
 | 全域副作用 | 函式庫在 `String.prototype` 上定義 `_` 方法作為 DOM 建構工具 | 避免頁面上其他程式碼使用同名屬性 |
 
@@ -261,7 +257,7 @@ const editor = new JSONEditor({
 |---|---|---|
 | `beforeRender` | 初次渲染前 | 是 |
 | `rendered` | 初次渲染完成後 | 否 |
-| `beforeUpdate` | 資料變動經 300ms 防抖後、更新前 | 是 |
+| `beforeUpdate` | 資料變動經 300ms 防抖後、`updated` 前 | 是（略過 `updated`，已編輯的值保留） |
 | `updated` | 更新完成後 | 否 |
 | `beforeDestroy` | 銷毀前（目前不會被觸發） | 是 |
 | `destroyed` | 銷毀後（目前不會被觸發） | 否 |
@@ -273,9 +269,10 @@ const editor = new JSONEditor({
 | 匯入值 | 推導型別 |
 |---|---|
 | 陣列 | `array` |
-| 物件 | `object` |
+| 物件，或陣列元素的 `null` | `object` |
 | `boolean` | `boolean` |
 | `number` | `number` |
+| 物件值的 `null` | `null`；未編輯前寫回為 `null`，下拉選單顯示為 `string` |
 | 其他 | `string` |
 
 | 切換為 | 對既有值的影響 |

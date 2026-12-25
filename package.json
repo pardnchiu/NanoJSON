@@ -1,6 +1,6 @@
 {
   "name": "@pardnchiu/nanojson",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "A zero-dependency vanilla JavaScript visual JSON editor with tree editing, per-node type switching, and lifecycle hooks.",
   "main": "dist/NanoJSON.js",
   "module": "dist/NanoJSON.esm.js",
