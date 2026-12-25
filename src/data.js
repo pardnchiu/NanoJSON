@@ -107,5 +107,8 @@ for (let e of Object.keys(icon)) {
 }
 
 document.addEventListener("DOMContentLoaded", _ => {
-  console.log("NanoJSON: https://github.com/pardnchiu/NanoJSON\nLicense: MIT\nCreator: Pardn Chiu");
+  console.log(
+    "%cNanoJSON\nGitHub: https://github.com/pardnchiu/NanoJSON\nCreator: Pardn Chiu\nLicense: MIT",
+    "line-height: 1.75rem; font-size: 0.875rem;",
+  );
 });
