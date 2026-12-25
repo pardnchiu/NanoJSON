@@ -1,4 +1,4 @@
-function valueInput(node, lifecycle) {
+function valueInput(node, isReadonly, lifecycle) {
   if (node[_type][_toLowerCase]() === _number) {
     const regex = /^-?\d+(\.\d+)?$/;
     const value = parseFloat(node[_value]);
@@ -9,7 +9,8 @@ function valueInput(node, lifecycle) {
 
     return _label._([
       (_textarea + "#value-" + node.id)._({
-        [_placeholder]: "NUM"
+        [_placeholder]: "NUM",
+        [_disabled]: isReadonly ? "" : null,
       },
         newValue(value)
       )._({
@@ -34,7 +35,9 @@ function valueInput(node, lifecycle) {
     if (node[_value].trim()[_length] < 1) {
       node[_value] = _true;
     };
-    return ("select#value-" + node.id)._([
+    return ("select#value-" + node.id)._({
+      [_disabled]: isReadonly ? "" : null,
+    }, [
       _option._({
         [_value]: _true,
         [_selected]: node[_value] === _true
@@ -61,7 +64,8 @@ function valueInput(node, lifecycle) {
       [_display]: isObject ? "none" : "block"
     }, [
       (_textarea + "#value-" + node.id)._({
-        [_placeholder]: "VAL"
+        [_placeholder]: "VAL",
+        [_disabled]: isReadonly ? "" : null,
       }, node[_value])._({
         input: e => {
           const _this = e[_target];
@@ -77,7 +81,7 @@ function valueInput(node, lifecycle) {
           node[_value] = _this[_value];
         }
       }),
-      "pre"._(showValue(node[_value]))
+      "pre"._(showValue(node[_value] ?? ""))
     ]);
   };
 };

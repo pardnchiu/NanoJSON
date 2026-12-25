@@ -68,7 +68,7 @@ class JSONEditorNode {
           // 類型選擇器
           typeSelect(this, this.#editor[_body][_dataset][_readonly] === "1"),
           // 值輸入框
-          valueInput(this, this.#lifecycle),
+          valueInput(this, this.#editor[_body][_dataset][_readonly] === "1", this.#lifecycle),
           // 移除按鈕
           _button._(icon.add)._({
             [_click]: (_) => {

@@ -37,6 +37,7 @@ const _toLowerCase = "toLowerCase";
 const _match = "match";
 const _nextElementSibling = "nextElementSibling";
 const _querySelectorAll = "querySelectorAll";
+const _null = "null";
 const _number = "number";
 const _object = "object";
 const _option = "option";
